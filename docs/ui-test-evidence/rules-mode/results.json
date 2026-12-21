@@ -1,0 +1,193 @@
+{
+ "mode": "rules",
+ "caseId": "CASE-2026-927970",
+ "passed": 37,
+ "total": 37,
+ "results": [
+  {
+   "step": "S01 initial: only Intake tab enabled, other 6 tabs locked, Intake pane shown",
+   "result": "PASS",
+   "detail": "['intake']"
+  },
+  {
+   "step": "S01b locked tabs cannot be clicked",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S02 load sample fills form (2 txn rows, fixed prefixes)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S03 customer ref auto-uppercases and strips invalid chars",
+   "result": "PASS",
+   "detail": "9F2A-"
+  },
+  {
+   "step": "S04 card number in statement is flagged",
+   "result": "PASS",
+   "detail": "Looks like a card number - remove it and use masked references only."
+  },
+  {
+   "step": "S04b create blocked while PII present (other tabs stay locked)",
+   "result": "PASS",
+   "detail": "Remove personal data from free text"
+  },
+  {
+   "step": "S04c warning clears after fixing text",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S05a duplicate transaction ID highlighted",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S05b row-level validation message shown",
+   "result": "PASS",
+   "detail": "Row 2: amount must be greater than 0 | Transaction IDs must be unique"
+  },
+  {
+   "step": "S05c remove row works",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S05d re-add row works",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S06 case created: Analysis + Audit tabs unlock, Evidence/Policy/Chat/Review stay locked, auto-opens Analysis",
+   "result": "PASS",
+   "detail": "CASE-2026-927970 ['intake', 'secAnalysis', 'secAudit']"
+  },
+  {
+   "step": "S06b customer reference masked in header",
+   "result": "PASS",
+   "detail": "CASE-2026-927970 \u00b7 customer CUST-\u2022\u20222A \u00b7 updated 12/20/2026, 9:47:56 PM"
+  },
+  {
+   "step": "S07 RULES analysis -> READY_FOR_REVIEW; steps New, Enriching, Ready for review",
+   "result": "PASS",
+   "detail": "['New', 'Enriching', 'Ready for review']"
+  },
+  {
+   "step": "S07b all 7 tabs unlocked after the recommendation exists",
+   "result": "PASS",
+   "detail": "['intake', 'secAnalysis', 'secEvidence', 'secPolicy', 'secChat', 'secReview', 'secAudit']"
+  },
+  {
+   "step": "S07c humanReviewRequired=true shown",
+   "result": "PASS",
+   "detail": "['RULES', 'UNAUTHORISED_TRANSACTION', '\u2192 FRAUD_INVESTIGATION', 'HIGH', 'confidence 0.8', 'schema VALID', 'humanReviewRequired=true']"
+  },
+  {
+   "step": "S07d recommendation mode tag is RULES",
+   "result": "PASS",
+   "detail": "['RULES', 'UNAUTHORISED_TRANSACTION', '\u2192 FRAUD_INVESTIGATION', 'HIGH', 'confidence 0.8', 'schema VALID', 'humanReviewRequired=true']"
+  },
+  {
+   "step": "S07h no raw '[object' text rendered",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S07e rules route FRAUD_INVESTIGATION with rule R05 and citation cdp-032",
+   "result": "PASS",
+   "detail": "['RULES', 'UNAUTHORISED_TRANSACTION', '\u2192 FRAUD_INVESTIGATION', 'HIGH', 'confidence 0.8', 'schema VALID', 'humanReviewRequired=true']"
+  },
+  {
+   "step": "S07f Evidence tab: tool trace lists >=4 distinct tools",
+   "result": "PASS",
+   "detail": "{'getTransactionDetails', 'getPriorDisputes', 'retrievePolicyEvidence', 'getMerchantRiskSignals', 'calculateCaseSla', 'checkDeviceAndGeoSignals', 'getCustomerRiskSignals'}"
+  },
+  {
+   "step": "S07g Policy tab: retrieved chunks with scores shown",
+   "result": "PASS",
+   "detail": "4"
+  },
+  {
+   "step": "S08 failure path: LLM analysis without a model key falls back to MANUAL_REVIEW",
+   "result": "PASS",
+   "detail": "['LLM', 'INSUFFICIENT_EVIDENCE', '\u2192 MANUAL_REVIEW', 'MEDIUM', 'confidence 0', 'schema VALID_FALLBACK', 'humanReviewRequired=true']"
+  },
+  {
+   "step": "S09 chat in rules mode returns deterministic summary (no model)",
+   "result": "PASS",
+   "detail": "Chat answers need LLM mode. Deterministic case summary:\ncaseId: CASE-2026-927970\nstate: READY_FOR_REVIEW\ncustomerRef (ma"
+  },
+  {
+   "step": "S10a MODIFIED without final route is rejected in the UI",
+   "result": "PASS",
+   "detail": "READY_FOR_REVIEW"
+  },
+  {
+   "step": "S10b disposition recorded -> RESOLVED with all 5 steps",
+   "result": "PASS",
+   "detail": "['New', 'Enriching', 'Ready for review', 'Under review', 'Resolved']"
+  },
+  {
+   "step": "S10c review record shows MODIFIED -> MANUAL_REVIEW",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S10d analyse buttons disabled after resolution",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S10e Reopen enabled, Record disabled",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S11 Audit tab: CASE_CREATED, PLAN_CREATED, TOOL_CALLED, RECOMMENDATION_CREATED, REVIEW_RECORDED present",
+   "result": "PASS",
+   "detail": "36 events"
+  },
+  {
+   "step": "S11b audit event ids strictly increasing (append-only)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S12 reopen (audited) -> ENRICHING; steps shrink to New, Enriching; Analysis tab re-enabled for analysis",
+   "result": "PASS",
+   "detail": "['New', 'Enriching']"
+  },
+  {
+   "step": "S13a fresh page again locks tabs",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S13 open existing case by ID restores state, unlocks tabs, lands on Analysis",
+   "result": "PASS",
+   "detail": "['intake', 'secAnalysis', 'secEvidence', 'secPolicy', 'secChat', 'secReview', 'secAudit']"
+  },
+  {
+   "step": "S13b policy search abstains on irrelevant query",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "step": "S13c policy search returns cited chunks with scores",
+   "result": "PASS",
+   "detail": "cdp-032 \u00b7 card-dispute-procedure.md \u00a73.2 \u00b7 score 0.546\nUnrecognised card-not-present transaction. Wh"
+  },
+  {
+   "step": "S14 creating a new case re-locks Evidence/Policy/Chat/Review until analysed",
+   "result": "PASS",
+   "detail": "['intake', 'secAnalysis', 'secAudit']"
+  },
+  {
+   "step": "S15 no JavaScript console errors / failed requests",
+   "result": "PASS",
+   "detail": "[]"
+  }
+ ]
+}

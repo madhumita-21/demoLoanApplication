@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Calibri,Segoe UI,Arial,sans-serif;background:#fff;width:1100px}
+.wrap{padding:18px}h1{font-size:20px;color:#12304a;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:nowrap}
+.s{flex:1;background:#fff;border:1.5px solid #12304a;border-radius:7px;padding:8px 9px;font-size:12px;min-height:62px}
+.s b{display:block;color:#12304a;font-size:12.5px;margin-bottom:2px}
+.s.h{border-color:#1f8a4c;background:#eaf6ef}
+.ar{color:#6b7c8c;font-size:18px}
+.st{flex:1;text-align:center;border-radius:18px;padding:9px 4px;font-size:12px;font-weight:700;color:#fff}
+.n{background:#2c6fa8}.e{background:#c98a00}.r{background:#1f8a4c}.u{background:#12304a}.x{background:#6b7c8c}.er{background:#c0392b}
+h2{font-size:15px;color:#12304a;margin:16px 0 4px}.note{font-size:11.5px;color:#4a5a68}
+</style></head><body><div class="wrap">
+<h1>Analysis flow and case states</h1>
+<div class="row">
+ <div class="s"><b>1 Create</b>Validate, mask, generate case ID, save (NEW)</div><span class="ar">&#9654;</span>
+ <div class="s"><b>2 Plan</b>Classify intent, choose tools</div><span class="ar">&#9654;</span>
+ <div class="s"><b>3 Retrieve</b>Top-K policy chunks above threshold</div><span class="ar">&#9654;</span>
+ <div class="s"><b>4 Act</b>Rules call all planned tools, or the model chooses tools</div><span class="ar">&#9654;</span>
+ <div class="s"><b>5 Validate</b>Schema, route, citations, contradictions, no action claims</div><span class="ar">&#9654;</span>
+ <div class="s"><b>6 Persist</b>Recommendation, evidence, chunks, trace, run config</div>
+</div>
+<div class="row">
+ <div class="s h"><b>7 Review</b>Human accepts, modifies, requests more info or rejects</div><span class="ar">&#9654;</span>
+ <div class="s h"><b>8 Resolve</b>Disposition + reason stored; original recommendation kept</div><span class="ar">&#9654;</span>
+ <div class="s"><b>9 Audit</b>Every step appended to an immutable event trail</div><span class="ar">&#9654;</span>
+ <div class="s"><b>Chat</b>Case-scoped follow-up questions at any time after analysis</div>
+</div>
+<h2>Case states</h2>
+<div class="row">
+ <div class="st n">NEW</div><span class="ar">&#9654;</span><div class="st e">ENRICHING</div><span class="ar">&#9654;</span><div class="st r">READY_FOR_REVIEW</div><span class="ar">&#9654;</span><div class="st u">UNDER_REVIEW</div><span class="ar">&#9654;</span><div class="st r">RESOLVED</div>
+</div>
+<div class="row">
+ <div class="st x">INCOMPLETE &#8594; ENRICHING | CLOSED</div><div class="st er">ERROR &#8594; ENRICHING (retry)</div><div class="st x">RESOLVED &#8594; ENRICHING (audited reopen)</div><div class="st x">UNDER_REVIEW &#8594; ENRICHING (more info)</div>
+</div>
+<div class="note">The application performs every transition and records it in the audit trail; the model never owns state.</div>
+</div></body></html>

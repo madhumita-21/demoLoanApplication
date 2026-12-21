@@ -1,0 +1,11 @@
+{
+  "channel": "CALL_CENTRE",
+  "customerRef": "CUST-9F2A",
+  "accountAgeBand": "OVER_2_YEARS",
+  "statement": "I do not recognise two online purchases and I still have my card.",
+  "transactions": [
+    {"transactionId": "TXN-801", "amount": 249.90, "currency": "USD", "merchant": "MRC-STREAM-14", "channel": "ECOMMERCE", "status": "POSTED"},
+    {"transactionId": "TXN-802", "amount": 89.00, "currency": "USD", "merchant": "MRC-STREAM-14", "channel": "ECOMMERCE", "status": "PENDING"}
+  ],
+  "claim": {"recognisesMerchant": false, "cardPossession": true, "claimedIssue": "UNAUTHORISED", "consentToInvestigate": true}
+}

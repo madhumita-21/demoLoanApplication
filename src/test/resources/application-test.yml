@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:fraudtest-${random.uuid};DB_CLOSE_DELAY=-1
+  ai:
+    anthropic:
+      api-key: test-placeholder
+capstone:
+  processor-mode: rules

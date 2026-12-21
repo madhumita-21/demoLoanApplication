@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: demoFraudInvestigation
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/fraudcase;DB_CLOSE_ON_EXIT=FALSE}
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:not-configured}
+      base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+      timeout: 60s
+      max-retries: 1
+      chat:
+        model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+        max-tokens: 2048
+        temperature: 0.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+capstone:
+  processor-mode: ${PROCESSOR_MODE:rules}   # llm | rules
+  human-review-required: true
+  retrieval:
+    top-k: 4
+    similarity-threshold: 0.20
+    embedding-model: local-hashing-bow-v1
+    embedding-dimensions: 512
+  knowledge:
+    ingest-on-startup: true
+    location: classpath:knowledge/*.md
+  tools:
+    deterministic-seed: training-v1
+    timeout-ms: 2000
+  llm:
+    max-attempts: 2
+    prompt-version: v1
+    model-label: ${ANTHROPIC_MODEL:claude-sonnet-4-5}
+  memory:
+    window-size: 20
+    retention: 24h
+  rules:
+    min-high-severity-sources: 2
+    priority:
+      - R01-MISSING-EVIDENCE
+      - R02-NO-POLICY
+      - R07-CONTRADICTION
+      - R03-DUPLICATE
+      - R04-MERCHANT-DISPUTE
+      - R06-CUSTOMER-QUERY
+      - R05-FRAUD-SIGNALS
+  sla:
+    hours:
+      FRAUD_INVESTIGATION: 24
+      MERCHANT_DISPUTE: 72
+      PAYMENT_OPERATIONS: 48
+      SERVICE_RESOLUTION: 120
+      MANUAL_REVIEW: 48
+    high-risk-multiplier: 0.5
+  safety:
+    allow-financial-actions: false
+    allow-customer-contact: false

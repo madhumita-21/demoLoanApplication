@@ -1,0 +1,12 @@
+{
+  "classification": "UNAUTHORISED_TRANSACTION | MERCHANT_OR_BILLING_DISPUTE | DUPLICATE_OR_PROCESSING_ERROR | CUSTOMER_QUERY | INSUFFICIENT_EVIDENCE",
+  "riskLevel": "LOW | MEDIUM | HIGH",
+  "recommendedRoute": "FRAUD_INVESTIGATION | MERCHANT_DISPUTE | PAYMENT_OPERATIONS | SERVICE_RESOLUTION | MANUAL_REVIEW",
+  "confidence": "number between 0 and 1",
+  "humanReviewRequired": true,
+  "evidenceSummary": ["short observable evidence items"],
+  "policyCitations": [{"chunkId": "chunk id from the retrieved policy context"}],
+  "missingInformation": ["items not available"],
+  "contradictions": ["conflicting signals, if any"],
+  "rationale": "concise, evidence-linked reason; no hidden reasoning"
+}

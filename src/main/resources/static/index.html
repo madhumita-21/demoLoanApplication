@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud &amp; Dispute Triage - training</title>
+<style>
+:root{--navy:#12304a;--bg:#f2f5f8;--card:#fff;--line:#d9e1e8;--ok:#1f8a4c;--warn:#c98a00;--bad:#c0392b;--mut:#6b7c8c;--blue:#2c6fa8}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:var(--bg);color:#1b2733;font-size:14px}
+header{background:var(--navy);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header small{opacity:.8}
+.lookup input{width:190px}
+#progressWrap{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;position:sticky;top:0;z-index:5}
+.bar{height:10px;background:#e3e9ee;border-radius:6px;overflow:hidden;margin:6px 0 8px}
+.bar>div{height:100%;width:0;background:var(--blue);transition:width .5s,background .3s}
+.bar.busy>div{background:repeating-linear-gradient(45deg,#2c6fa8,#2c6fa8 10px,#4a8cc4 10px,#4a8cc4 20px);background-size:28px 28px;animation:mv 1s linear infinite}
+@keyframes mv{to{background-position:28px 0}}
+.steps{display:flex;justify-content:flex-start;gap:6px;font-size:12px;color:var(--mut);min-height:34px}
+.steps span{flex:0 0 130px;text-align:center;position:relative;animation:pop .45s ease both}
+@keyframes pop{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.hidden{display:none!important}
+#tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto;border-top:1px solid var(--line);padding-top:8px}
+#tabs button{margin:0;background:#e8eef3;color:var(--navy);border-radius:6px 6px 0 0;padding:7px 14px;white-space:nowrap;position:relative;font-weight:600}
+#tabs button.on{background:var(--navy);color:#fff}
+#tabs button:disabled{background:#f1f4f7;color:#a9b6c2;cursor:not-allowed;font-weight:400}
+#tabs button:disabled::after{content:" (locked)";font-size:10px}
+#tabs button.fresh::before{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+.ribbon{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.chip{background:#e7f0f8;color:var(--navy);border:1px solid #c9dcec;border-radius:14px;padding:3px 11px;font-size:12px;font-weight:600}
+.chip.syn{background:#fff3cd;border-color:#f0dc8c;color:#7a5a00}
+.intake-grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+@media(max-width:1100px){.intake-grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.cardhead{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.cardhead b{color:var(--navy);font-size:14px}
+.num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.num.ok{background:var(--ok)}
+.intake-side{position:sticky;top:178px}
+.card.side{background:#f8fafc}
+.checks,.guards{list-style:none;margin:6px 0 0;padding:0}
+.checks li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px;color:var(--mut)}
+.checks li i{flex:0 0 16px;height:16px;border-radius:50%;border:2px solid #b8c4cf;display:inline-block;position:relative}
+.checks li.ok{color:#1b2733}.checks li.ok i{background:var(--ok);border-color:var(--ok)}
+.checks li.ok i::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.checks li.bad{color:var(--bad)}.checks li.bad i{border-color:var(--bad);background:#fde3e0}
+.meter{height:6px;background:#e3e9ee;border-radius:4px;overflow:hidden;margin:4px 0 6px}
+.meter div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.preview{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;margin:6px 0 0;font-size:13px}
+.preview dt{color:var(--mut)}.preview dd{margin:0;font-weight:600;word-break:break-word}
+.mono{font-family:monospace}
+.guards li{font-size:12.5px;padding:3px 0 3px 16px;position:relative}
+.guards li::before{content:"\2022";position:absolute;left:4px;color:var(--navy);font-weight:700}
+button.cta{width:100%;margin:10px 0 0;padding:11px;font-size:15px;font-weight:600;background:var(--ok)}
+section.reveal{animation:pop .5s ease both}
+.rowno{color:var(--mut);font-weight:600;text-align:center}
+td.rowerr{color:var(--bad);font-size:11px}
+.rowbtns{white-space:nowrap}
+#txnTable{min-width:760px}#txnTable td{padding:5px 3px}#txnTable .pfx input{min-width:70px;width:100%}#txnTable td:nth-child(3) input{min-width:150px}#txnTable td:nth-child(5) select{min-width:62px}#txnTable td:nth-child(7) select{min-width:100px}#txnTable td:nth-child(8) select{min-width:84px}.rowbtns button{padding:3px 8px;margin:0 2px}
+.steps span.done{color:var(--ok);font-weight:600}.steps span.cur{color:var(--navy);font-weight:700}
+.steps span::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#cfd8e0;margin:0 auto 3px}
+.steps span.done::before{background:var(--ok)}.steps span.cur::before{background:var(--blue);box-shadow:0 0 0 3px #2c6fa833}
+.steps span.err::before{background:var(--bad)}.steps span.closed::before{background:var(--mut)}.steps span.warnstep::before{background:var(--warn)}
+#stateBadge{font-weight:700}
+main{padding:14px 20px;max-width:1300px;margin:auto}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+section.pane{display:none}section.pane.active{display:block;animation:pop .35s ease both}
+h2{margin:0 0 10px;font-size:15px;color:var(--navy);display:flex;justify-content:space-between;align-items:center}
+h3{margin:12px 0 6px;font-size:13px;color:var(--navy)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:6px 8px;border:1px solid #bcc8d3;border-radius:5px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #2c6fa855;border-color:var(--blue)}
+.err{border-color:var(--bad)!important;background:#fff6f5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.pfx{display:flex}.pfx span{background:#e8eef3;border:1px solid #bcc8d3;border-right:0;border-radius:5px 0 0 5px;padding:6px 8px;color:var(--mut);font-family:monospace}
+.pfx input{border-radius:0 5px 5px 0;font-family:monospace}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px;color:#1b2733}.chk input{width:auto}
+button{padding:7px 14px;border:0;border-radius:5px;background:var(--navy);color:#fff;cursor:pointer;font:inherit;margin:4px 6px 4px 0}
+button:hover:not(:disabled){filter:brightness(1.2)}button:disabled{opacity:.4;cursor:not-allowed}
+button.sec{background:#5c6f80}button.good{background:var(--ok)}button.danger{background:var(--bad)}button.ghost{background:#e8eef3;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td input,td select{padding:4px}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;background:#e1ecf5;font-size:12px;margin:2px 4px 2px 0}
+.HIGH{background:#fde3e0;color:#9b2318}.MEDIUM{background:#fff0cc;color:#8a5d00}.LOW{background:#e0f2e8;color:#176b3a}
+.hint{font-size:12px;color:var(--mut)}.pii{color:var(--bad);font-size:12px;margin-top:3px;display:none}
+.banner{background:#fff3cd;border:1px solid #f0dc8c;padding:7px 10px;border-radius:5px;font-size:12.5px;margin:8px 0}
+.box{background:#f7f9fb;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0;font-size:13px}
+.box.mono{font-family:monospace;font-size:12px;white-space:pre-wrap;max-height:240px;overflow:auto}
+ul{margin:4px 0 4px 18px;padding:0}
+#chatLog{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px;background:#f7f9fb;margin-bottom:8px}
+.msg{margin:5px 0;padding:6px 9px;border-radius:8px;max-width:88%;white-space:pre-wrap}
+.msg.u{background:#d6e8f7;margin-left:auto}.msg.a{background:#fff;border:1px solid var(--line)}
+#toast{position:fixed;right:16px;bottom:16px;max-width:420px;z-index:20}
+#toast div{background:#222;color:#fff;padding:9px 12px;border-radius:6px;margin-top:6px;font-size:13px}
+#toast div.bad{background:var(--bad)}#toast div.good{background:var(--ok)}
+.timeline{max-height:260px;overflow:auto;font-size:12px}
+.timeline div{border-left:3px solid var(--blue);padding:3px 8px;margin:3px 0;background:#f7f9fb}
+.timeline b{color:var(--navy)}
+.spinner{display:none;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-left:6px}
+button.loading .spinner{display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div><b>Payment Fraud Investigation &amp; Dispute Agent</b> <small>&middot; training data only &middot; advisory output &middot; human review required</small></div>
+  <div class="lookup"><input id="lookupId" placeholder="Open case e.g. CASE-2026-123456"><button class="ghost" onclick="openCase()">Open</button></div>
+</header>
+
+<div id="progressWrap">
+  <div><span id="caseLabel" class="hint">No case yet - complete the intake form and create a case.</span> <span id="stateBadge"></span></div>
+  <div class="bar" id="bar"><div id="fill"></div></div>
+  <div class="steps" id="steps"></div>
+  <nav id="tabs">
+    <button id="tab_intake" class="on" onclick="showTab('intake')">1 Intake</button>
+    <button id="tab_secAnalysis" disabled title="Available after a case is created" onclick="showTab('secAnalysis')">2 Analysis</button>
+    <button id="tab_secEvidence" disabled title="Available after an analysis has run" onclick="showTab('secEvidence')">3 Evidence &amp; tools</button>
+    <button id="tab_secPolicy" disabled title="Available after an analysis has run" onclick="showTab('secPolicy')">4 Policy (RAG)</button>
+    <button id="tab_secChat" disabled title="Available after an analysis has run" onclick="showTab('secChat')">5 Case chat</button>
+    <button id="tab_secReview" disabled title="Available once a recommendation exists" onclick="showTab('secReview')">6 Human review</button>
+    <button id="tab_secAudit" disabled title="Available after a case is created" onclick="showTab('secAudit')">7 Audit trail</button>
+  </nav>
+</div>
+
+<main>
+<section id="intake" class="pane active">
+  <h2>1. Case intake <span><button class="ghost" onclick="loadSample()">Load sample</button><button class="ghost" onclick="resetForm()">Clear</button></span></h2>
+  <div class="ribbon">
+    <span class="chip syn">&#9679; Synthetic training data only</span>
+    <span class="chip">&#9679; Masked identifiers</span>
+    <span class="chip">&#9679; Personal data blocked</span>
+    <span class="chip">&#9679; Case saved before any AI analysis</span>
+  </div>
+  <div class="intake-grid">
+  <div class="intake-main">
+
+    <div class="card">
+      <div class="cardhead"><span class="num">A</span><div><b>Case &amp; customer</b><div class="hint">Who is reporting and through which channel. Case ID is generated by the server.</div></div></div>
+      <div class="row">
+        <div><label>Channel *</label><select id="channel"><option>CALL_CENTRE</option><option>BRANCH</option><option>ONLINE</option><option>MOBILE_APP</option></select></div>
+        <div><label>Reported at</label><input type="datetime-local" id="reportedAt"></div>
+      </div>
+      <div class="row">
+        <div><label>Customer reference (masked token) *</label><div class="pfx"><span>CUST-</span><input id="custSuffix" maxlength="16" placeholder="9F2A" autocomplete="off"></div><div class="pii" id="custErr">3-16 letters/digits</div><div class="hint">Tokenised reference only. Never a name, account number or card number.</div></div>
+        <div><label>Account age band *</label><select id="age"><option value="UNDER_90_DAYS">Under 90 days</option><option value="UNDER_2_YEARS">Under 2 years</option><option value="OVER_2_YEARS" selected>Over 2 years</option></select></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="present"><label style="margin:0">Customer present on the call/visit</label></div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><span class="num">B</span><div><b>Customer statement</b><div class="hint">In the customer's words, without card numbers or personal details.</div></div></div>
+      <label>Statement * <span id="stmtCount" class="hint"></span></label>
+      <textarea id="statement" rows="3" maxlength="2000" placeholder="Describe the dispute without card numbers or personal data"></textarea>
+      <div class="pii" id="stmtErr"></div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><span class="num">C</span><div><b>Disputed transactions</b><div class="hint">Masked references (TXN-, MRC-). Fix mistakes in place, copy a row, or remove it before submitting.</div></div></div>
+      <div style="overflow-x:auto"><table id="txnTable"><thead><tr><th>#</th><th>Transaction ID</th><th>Date/time</th><th>Amount</th><th>Cur.</th><th>Merchant</th><th>Channel</th><th>Status</th><th>Edit</th></tr></thead><tbody></tbody></table></div>
+      <button class="ghost" onclick="addTxn()">+ Add transaction</button><button class="ghost" onclick="clearTxns()">Remove all</button>
+      <div class="pii" id="txnErr"></div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><span class="num">D</span><div><b>Claim &amp; consent</b><div class="hint">Controlled values that drive the investigation plan.</div></div></div>
+      <div class="row">
+        <div><label>Claimed issue *</label><select id="issue"><option value="UNAUTHORISED">Unauthorised</option><option value="NON_DELIVERY">Goods/service not delivered</option><option value="CANCELLED_SERVICE">Cancelled but billed</option><option value="AMOUNT_DISPUTE">Amount dispute</option><option value="DUPLICATE_CHARGE">Duplicate charge</option><option value="QUERY">Query only (no loss)</option></select></div>
+        <div><label>Contact outcome</label><select id="contact"><option value="">(not recorded)</option><option>REACHED</option><option>NO_ANSWER</option><option>NOT_ATTEMPTED</option></select></div>
+      </div>
+      <div class="row3">
+        <div class="chk"><input type="checkbox" id="recognises"><label style="margin:0">Recognises merchant</label></div>
+        <div class="chk"><input type="checkbox" id="possession" checked><label style="margin:0">Card still held</label></div>
+        <div class="chk"><input type="checkbox" id="consent" checked><label style="margin:0">Consent to investigate *</label></div>
+      </div>
+      <label>Claim note (optional)</label><input id="note" maxlength="500">
+      <label>Attachment metadata (comma separated, no documents)</label><input id="attach" placeholder="receipt-screenshot.png, chat-log.txt">
+    </div>
+  </div>
+
+  <aside class="intake-side">
+    <div class="card side">
+      <div class="cardhead"><span class="num ok">&#10003;</span><div><b>Validation checklist</b><div class="hint" id="readyText">0 of 5 checks passed</div></div></div>
+      <div class="meter"><div id="meterFill"></div></div>
+      <ul class="checks" id="checks">
+        <li id="ck_cust"><i></i>Customer reference is a masked token</li>
+        <li id="ck_stmt"><i></i>Statement provided</li>
+        <li id="ck_pii"><i></i>No card number or email in free text</li>
+        <li id="ck_txn"><i></i>Transactions valid and unique</li>
+        <li id="ck_consent"><i></i>Consent to investigate recorded</li>
+      </ul>
+    </div>
+
+    <div class="card side">
+      <div class="cardhead"><span class="num">&#9737;</span><div><b>Case preview</b><div class="hint">How this case will be stored</div></div></div>
+      <dl class="preview">
+        <dt>Case ID</dt><dd><span class="mono">assigned by server</span></dd>
+        <dt>Customer</dt><dd><span class="mono" id="pv_cust">CUST-&bull;&bull;</span> <span class="hint">masked</span></dd>
+        <dt>Channel</dt><dd id="pv_channel">-</dd>
+        <dt>Transactions</dt><dd id="pv_txn">0</dd>
+        <dt>Disputed amount</dt><dd id="pv_amt">-</dd>
+        <dt>Claimed issue</dt><dd id="pv_issue">-</dd>
+        <dt>Initial state</dt><dd><span class="tag">NEW</span></dd>
+      </dl>
+    </div>
+
+    <div class="card side guard">
+      <div class="cardhead"><span class="num">&#9888;</span><div><b>Guardrails in force</b></div></div>
+      <ul class="guards">
+        <li>Synthetic or masked data only; real identity documents are not accepted.</li>
+        <li>The intake is saved <b>before</b> any model or rule analysis starts.</li>
+        <li>Recommendations are advisory; a human reviewer decides.</li>
+        <li>No card block, refund, credit, transfer, report or customer contact.</li>
+      </ul>
+      <button id="btnCreate" class="cta" onclick="createCase()">Create case<span class="spinner"></span></button>
+      <div class="hint" style="margin-top:6px">Next step: <b>Analysis</b> (rules or AI). Nothing is analysed until you choose.</div>
+    </div>
+  </aside>
+  </div>
+</section>
+
+<section id="secAnalysis" class="pane">
+  <h2>2. Analysis <span id="modeTag" class="hint"></span></h2>
+  <div class="banner">Recommendations are advisory. Blocking cards, refunds/credit, transfers, regulatory reports and customer contact are never performed.</div>
+  <button id="btnRules" onclick="analyze('RULES')" disabled>Analyse - rules<span class="spinner"></span></button>
+  <button id="btnLlm" class="sec" onclick="analyze('LLM')" disabled>Analyse - LLM<span class="spinner"></span></button>
+  <button id="btnRefresh" class="ghost" onclick="refresh()" disabled>Refresh</button>
+  <div id="caseSummary" class="box" style="display:none"></div>
+  <div id="recBox"><p class="hint">No recommendation yet.</p></div>
+</section>
+
+<section id="secEvidence" class="pane">
+  <h2>3. Evidence &amp; tool trace</h2>
+  <div id="evidence"><p class="hint">Run an analysis to see evidence.</p></div>
+  <h3>Tool trace</h3>
+  <div id="trace"><p class="hint">-</p></div>
+</section>
+
+<section id="secPolicy" class="pane">
+  <h2>4. Retrieved policy (RAG) <span class="hint">scores &amp; source metadata</span></h2>
+  <div id="chunks"><p class="hint">-</p></div>
+  <h3>Policy search (development)</h3>
+  <div style="display:flex;gap:6px"><input id="pq" placeholder="e.g. unrecognised card-not-present transaction"><button class="ghost" onclick="searchPolicy()" style="white-space:nowrap">Search</button></div>
+  <div id="pres"></div>
+</section>
+
+<section id="secChat" class="pane">
+  <h2>5. Case chat <span class="hint">memory is scoped to this case</span></h2>
+  <div id="chatLog"><div class="hint">Ask a follow-up question about this case. (LLM mode gives model answers; rules mode returns a deterministic summary.)</div></div>
+  <div style="display:flex;gap:6px"><input id="q" placeholder="Why this route?" maxlength="1000" onkeydown="if(event.key==='Enter')chat()"><button id="btnChat" onclick="chat()" disabled>Ask<span class="spinner"></span></button></div>
+</section>
+
+<section id="secReview" class="pane">
+  <h2>6. Human review</h2>
+  <div id="reviewHint" class="hint">Available once a recommendation is ready for review.</div>
+  <div class="row">
+    <div><label>Disposition *</label><select id="disp" onchange="dispChanged()"><option>ACCEPTED</option><option>MODIFIED</option><option>MORE_INFO_REQUESTED</option><option>REJECTED</option></select></div>
+    <div><label>Final route <span class="hint">(required for MODIFIED)</span></label><select id="route" disabled><option value="">(same as recommended)</option><option>FRAUD_INVESTIGATION</option><option>MERCHANT_DISPUTE</option><option>PAYMENT_OPERATIONS</option><option>SERVICE_RESOLUTION</option><option>MANUAL_REVIEW</option></select></div>
+  </div>
+  <label>Reason / reviewer notes *</label><textarea id="reason" rows="2" maxlength="1000"></textarea>
+  <label>Reviewer ID (masked) *</label><input id="reviewer" maxlength="40" placeholder="rev-01" value="rev-01">
+  <div style="margin-top:8px">
+    <button id="btnReview" class="good" onclick="review()" disabled>Record disposition<span class="spinner"></span></button>
+    <button id="btnReopen" class="sec" onclick="stateAction('reopen')" disabled>Reopen</button>
+    <button id="btnClose" class="danger" onclick="stateAction('close')" disabled>Close case</button>
+  </div>
+  <div id="reviews"></div>
+</section>
+
+<section id="secAudit" class="pane">
+  <h2>7. Audit trail <span class="hint">append-only</span></h2>
+  <div class="timeline" id="audit"><span class="hint">-</span></div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const STEPS=['NEW','ENRICHING','READY_FOR_REVIEW','UNDER_REVIEW','RESOLVED'];
+const STEP_LABEL={NEW:'New',ENRICHING:'Enriching',READY_FOR_REVIEW:'Ready for review',UNDER_REVIEW:'Under review',RESOLVED:'Resolved'};
+let caseData=null, caseId=null;
+
+/* ---------- helpers ---------- */
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v)}
+ kids.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c??'')));return e}
+function toast(msg,kind=''){const d=el('div',{class:kind},msg);$('toast').append(d);setTimeout(()=>d.remove(),6000)}
+async function api(url,opt){const r=await fetch(url,opt);let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error((j&&j.message)||('HTTP '+r.status));e.details=(j&&j.details)||[];e.code=j&&j.code;throw e}return j}
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+function fail(e){toast((e.code?e.code+': ':'')+e.message+(e.details&&e.details.length?'\n- '+e.details.join('\n- '):''),'bad')}
+async function busy(btn,fn){const b=typeof btn==='string'?$(btn):btn;b.classList.add('loading');b.disabled=true;try{return await fn()}finally{b.classList.remove('loading');if(b.id==='btnCreate')b.disabled=false}}
+function maskRef(r){return r?r.replace(/^([A-Z]+-)(.*)(..)$/,(m,p,mid,l)=>p+'\u2022'.repeat(Math.max(mid.length,2))+l):''}
+const fmt=t=>t?new Date(t).toLocaleString():'';
+
+/* ---------- input masking & PII guard ---------- */
+const PAN=/(?<!\d)(?:\d[ -]?){13,19}(?!\d)/, EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+function maskAlnum(inp,max){inp.addEventListener('input',()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,max);inp.classList.remove('err')})}
+function checkPII(){const t=$('statement').value+' '+$('note').value+' '+$('attach').value;let m='';
+ if(PAN.test(t))m='Looks like a card number - remove it and use masked references only.';
+ else if(EMAIL.test(t))m='Looks like an email address - do not enter personal data.';
+ $('stmtErr').style.display=m?'block':'none';$('stmtErr').textContent=m;$('statement').classList.toggle('err',!!m);return !m}
+$('statement').addEventListener('input',()=>{$('stmtCount').textContent=$('statement').value.length+'/2000';checkPII()});
+$('note').addEventListener('input',checkPII);$('attach').addEventListener('input',checkPII);
+maskAlnum($('custSuffix'),16);
+$('reviewer').addEventListener('input',e=>{e.target.value=e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,40)});
+
+function renumber(){[...$('txnTable').tBodies[0].rows].forEach((r,i)=>r.cells[0].textContent=i+1);markDuplicates();if(typeof intakeStatus==='function'&&$('meterFill'))intakeStatus()}
+function markDuplicates(){const rows=[...$('txnTable').tBodies[0].rows];const seen={};rows.forEach(r=>{const v=r._f.id.value;if(v)seen[v]=(seen[v]||0)+1});
+ rows.forEach(r=>{const dup=r._f.id.value&&seen[r._f.id.value]>1;r._f.id.classList.toggle('err',!!dup);r._f.id.title=dup?'Duplicate transaction ID in this case':''})}
+function rowState(r){const f=r._f,m=[];
+ if(!/^[A-Z0-9-]{3,36}$/.test(f.id.value))m.push('ID needs 3+ chars');
+ if(!(Number(f.amt.value)>0))m.push('amount > 0');
+ if(!/^[A-Z0-9-]{3,36}$/.test(f.mrc.value))m.push('merchant needs 3+ chars');
+ return m}
+function addTxn(t={}){
+ const tr=el('tr');
+ const id=el('input',{maxlength:'36',placeholder:'801',value:(t.id||'')});maskAlnum(id,36);id.addEventListener('input',markDuplicates);
+ const ts=el('input',{type:'datetime-local',value:t.ts||''});
+ const amt=el('input',{inputmode:'decimal',placeholder:'0.00',value:t.amount||'',style:'width:80px'});
+ amt.addEventListener('input',()=>{amt.value=amt.value.replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1').replace(/^(\d*\.\d{0,2}).*$/,'$1');amt.classList.remove('err')});
+ amt.addEventListener('blur',()=>{if(amt.value&&!isNaN(amt.value))amt.value=Number(amt.value).toFixed(2)});
+ const cur=el('select',{},...['USD','EUR','GBP','INR'].map(c=>el('option',{value:c,...(c===(t.currency||'USD')?{selected:''}:{})},c)));
+ const mrc=el('input',{maxlength:'36',placeholder:'STREAM-14',value:(t.merchant||'')});maskAlnum(mrc,36);
+ const ch=el('select',{},...['ECOMMERCE','POS','ATM','MOBILE_WALLET'].map(c=>el('option',{value:c,...(c===(t.channel||'ECOMMERCE')?{selected:''}:{})},c)));
+ const st=el('select',{},...['POSTED','PENDING','REVERSED'].map(c=>el('option',{value:c,...(c===(t.status||'POSTED')?{selected:''}:{})},c)));
+ const pf=(p,i)=>el('div',{class:'pfx'},el('span',{},p),i);
+ const body=$('txnTable').tBodies[0];
+ const copy=el('button',{class:'ghost',title:'Duplicate this row',type:'button',onclick:()=>{const f=tr._f;addTxn({id:'',ts:f.ts.value,amount:f.amt.value,currency:f.cur.value,merchant:f.mrc.value,channel:f.ch.value,status:f.st.value})}},'\u29c9');
+ const del=el('button',{class:'danger',title:'Remove this row',type:'button',onclick:()=>{
+   if(body.rows.length>1){tr.remove()}else{id.value='';ts.value='';amt.value='';mrc.value='';cur.value='USD';ch.value='ECOMMERCE';st.value='POSTED';[id,amt,mrc].forEach(x=>x.classList.remove('err'))}
+   renumber();buildRequestQuiet()}},'\u2715');
+ tr.append(el('td',{class:'rowno'},''),el('td',{},pf('TXN-',id)),el('td',{},ts),el('td',{},amt),el('td',{},cur),el('td',{},pf('MRC-',mrc)),el('td',{},ch),el('td',{},st),el('td',{class:'rowbtns'},copy,del));
+ tr._f={id,ts,amt,cur,mrc,ch,st};body.append(tr);renumber();if(!t.id&&t.amount===undefined)id.focus()}
+function clearTxns(){const b=$('txnTable').tBodies[0];b.innerHTML='';addTxn();$('txnErr').style.display='none'}
+function buildRequestQuiet(){$('txnErr').style.display='none'}
+
+function intakeStatus(){
+ const rows=[...$('txnTable').tBodies[0].rows];
+ const text=$('statement').value+' '+$('note').value+' '+$('attach').value;
+ const ids=rows.map(r=>r._f.id.value);
+ const checks={
+  ck_cust:/^[A-Z0-9]{3,16}$/.test($('custSuffix').value),
+  ck_stmt:$('statement').value.trim().length>0,
+  ck_pii:!(PAN.test(text)||EMAIL.test(text)),
+  ck_txn:rows.length>0&&rows.every(r=>rowState(r).length===0)&&new Set(ids).size===ids.length,
+  ck_consent:$('consent').checked};
+ let ok=0;
+ for(const[k,v]of Object.entries(checks)){const li=$(k);if(v)ok++;
+  const showBad=!v&&(li.dataset.t==='1'||k==='ck_pii'||k==='ck_consent');
+  li.className=v?'ok':showBad?'bad':''}
+ $('meterFill').style.width=(ok/5*100)+'%';$('readyText').textContent=ok+' of 5 checks passed'+(ok===5?' - ready to create':'');
+ const suf=$('custSuffix').value;
+ $('pv_cust').textContent=suf?('CUST-'+'\u2022'.repeat(Math.max(suf.length-2,2))+suf.slice(-2)):'CUST-\u2022\u2022';
+ $('pv_channel').textContent=$('channel').value.replace('_',' ');
+ $('pv_txn').textContent=rows.length+(rows.length===1?' transaction':' transactions');
+ const cur={};rows.forEach(r=>{const a=Number(r._f.amt.value);if(a>0)cur[r._f.cur.value]=(cur[r._f.cur.value]||0)+a});
+ const parts=Object.entries(cur).map(([c,a])=>a.toFixed(2)+' '+c);$('pv_amt').textContent=parts.length?parts.join(' + '):'-';
+ $('pv_issue').textContent=$('issue').selectedOptions[0].textContent}
+['input','change'].forEach(ev=>$('intake').addEventListener(ev,e=>{const t=e.target;
+ if(t.id==='custSuffix')$('ck_cust').dataset.t='1';if(t.id==='statement')$('ck_stmt').dataset.t='1';if(t.closest('#txnTable'))$('ck_txn').dataset.t='1';intakeStatus()}));
+function resetForm(){$('custSuffix').value='';$('statement').value='';$('note').value='';$('attach').value='';$('reportedAt').value='';$('present').checked=false;
+ $('recognises').checked=false;$('possession').checked=true;$('consent').checked=true;$('issue').value='UNAUTHORISED';$('contact').value='';
+ $('txnTable').tBodies[0].innerHTML='';addTxn();checkPII();$('stmtCount').textContent='';['ck_cust','ck_stmt','ck_txn'].forEach(i=>delete $(i).dataset.t);intakeStatus()}
+function loadSample(){resetForm();$('txnTable').tBodies[0].innerHTML='';
+ $('channel').value='CALL_CENTRE';$('age').value='OVER_2_YEARS';$('custSuffix').value='9F2A';$('present').checked=true;
+ $('statement').value='I do not recognise two online purchases and I still have my card.';$('stmtCount').textContent=$('statement').value.length+'/2000';
+ addTxn({id:'801',amount:'249.90',merchant:'STREAM-14',status:'POSTED'});addTxn({id:'802',amount:'89.00',merchant:'STREAM-14',status:'PENDING'});
+ $('issue').value='UNAUTHORISED';$('recognises').checked=false;$('possession').checked=true;$('consent').checked=true;intakeStatus()}
+
+function buildRequest(){
+ let ok=true;const bad=(e,msg)=>{if(e)e.classList.add('err');ok=false;return msg};const errs=[];
+ $('custErr').style.display='none';
+ if(!/^[A-Z0-9]{3,16}$/.test($('custSuffix').value)){errs.push(bad($('custSuffix'),'Customer reference needs 3-16 letters/digits'));$('custErr').style.display='block'}
+ if(!$('statement').value.trim())errs.push(bad($('statement'),'Statement is required'));
+ if(!checkPII())errs.push('Remove personal data from free text');
+ if(!$('consent').checked)errs.push('Consent to investigate is required');
+ const txns=[...$('txnTable').tBodies[0].rows].map((r,i)=>{const f=r._f;
+  if(!/^[A-Z0-9-]{3,36}$/.test(f.id.value)){errs.push('Row '+(i+1)+': '+bad(f.id,'transaction ID needs 3+ characters'))}
+  if(!/^[A-Z0-9-]{3,36}$/.test(f.mrc.value)){errs.push('Row '+(i+1)+': '+bad(f.mrc,'merchant reference needs 3+ characters'))}
+  if(!(Number(f.amt.value)>0)){errs.push('Row '+(i+1)+': '+bad(f.amt,'amount must be greater than 0'))}
+  return {transactionId:'TXN-'+f.id.value,timestamp:f.ts.value?new Date(f.ts.value).toISOString():null,amount:Number(f.amt.value),currency:f.cur.value,merchant:'MRC-'+f.mrc.value,channel:f.ch.value,status:f.st.value}});
+ const ids=txns.map(t=>t.transactionId);if(new Set(ids).size!==ids.length){errs.push('Transaction IDs must be unique');markDuplicates()}
+ $('txnErr').style.display=errs.length?'block':'none';$('txnErr').textContent=[...new Set(errs)].join(' | ');
+ if(errs.length)return null;
+ return {channel:$('channel').value,customerRef:'CUST-'+$('custSuffix').value,accountAgeBand:$('age').value,customerPresent:$('present').checked,
+  reportedAt:$('reportedAt').value?new Date($('reportedAt').value).toISOString():null,statement:$('statement').value.trim(),transactions:txns,
+  claim:{recognisesMerchant:$('recognises').checked,cardPossession:$('possession').checked,claimedIssue:$('issue').value,contactOutcome:$('contact').value||null,note:$('note').value||null,consentToInvestigate:$('consent').checked},
+  attachmentsMetadata:$('attach').value.split(',').map(s=>s.trim()).filter(Boolean)}}
+
+/* ---------- progress ---------- */
+let shownSteps=0;
+function renderSteps(state,busyNow){
+ const side=['INCOMPLETE','ERROR','CLOSED'].includes(state);
+ let list=[],pct=0,col='';
+ if(!state){list=[{l:'Intake',c:'cur'}];pct=0}
+ else if(side){
+  list=[{l:STEP_LABEL.NEW,c:'done'},{l:STEP_LABEL.ENRICHING,c:'done'},
+   state==='INCOMPLETE'?{l:'Incomplete',c:'warnstep'}:state==='ERROR'?{l:'Error',c:'err'}:{l:'Closed',c:'closed'}];
+  pct=state==='CLOSED'?100:50;col=state==='INCOMPLETE'?'var(--warn)':state==='ERROR'?'var(--bad)':'var(--mut)'}
+ else{
+  const idx=busyNow?1:STEPS.indexOf(state);
+  list=STEPS.slice(0,idx+1).map((s,i)=>({l:STEP_LABEL[s],c:i<idx?'done':'cur'}));
+  pct=Math.max(idx*25,busyNow?25:0)}
+ $('fill').style.width=pct+'%';$('fill').style.background=col;$('bar').classList.toggle('busy',!!busyNow);
+ const box=$('steps');const prev=shownSteps;box.innerHTML='';
+ list.forEach((x,i)=>{const sp=el('span',{class:x.c},x.l);if(i<prev)sp.style.animation='none';box.append(sp)});
+ shownSteps=list.length;
+ const badge=$('stateBadge');badge.textContent=state?(busyNow?'ENRICHING...':state):'';
+ badge.style.color=state==='ERROR'?'var(--bad)':state==='INCOMPLETE'?'var(--warn)':state==='RESOLVED'?'var(--ok)':'var(--navy)'}
+function showTab(id){
+ document.querySelectorAll('section.pane').forEach(s=>s.classList.toggle('active',s.id===id));
+ document.querySelectorAll('#tabs button').forEach(b=>{const on=b.id==='tab_'+id;b.classList.toggle('on',on);if(on)b.classList.remove('fresh')});
+ window.scrollTo(0,0)}
+function setTab(id,enabled){const b=$('tab_'+id);if(enabled&&b.disabled){b.disabled=false;b.classList.add('fresh')}else if(!enabled&&!b.disabled){b.disabled=true;b.classList.remove('fresh')}
+ if(!enabled&&$(id).classList.contains('active'))showTab(caseId?'secAnalysis':'intake')}
+
+/* ---------- rendering ---------- */
+function sev(s){return el('span',{class:'tag '+s},s)}
+function list(items){return items&&items.length?el('ul',{},items.map(i=>el('li',{},i))):el('span',{class:'hint'},'none')}
+function render(v){
+ caseData=v;caseId=v.summary.caseId;const s=v.summary,r=v.recommendation;
+ $('caseLabel').textContent=caseId+' \u00b7 customer '+maskRef(s.customerRef)+' \u00b7 updated '+fmt(s.updatedAt);renderSteps(s.state,false);
+ $('lookupId').value=caseId;
+ const cs=$('caseSummary');cs.style.display='block';cs.replaceChildren(
+  el('div',{},el('b',{},'Claim: '),s.claim.claimedIssue+' \u00b7 merchant recognised: '+(s.claim.recognisesMerchant?'yes':'no')+' \u00b7 card held: '+(s.claim.cardPossession?'yes':'no')),
+  el('div',{},el('b',{},'Transactions: '),v.transactions.map(t=>t.transactionId+' '+t.amount+' '+t.currency+' '+t.status).join(' | ')),
+  el('div',{},el('b',{},'Statement: '),el('i',{},'"'+s.statement+'"')));
+ const rb=$('recBox');rb.replaceChildren();
+ if(!r){rb.append(el('p',{class:'hint'},'No recommendation yet. Run an analysis.'))}
+ else{const x=r.recommendation;
+  rb.append(el('div',{},el('span',{class:'tag'},x.mode),el('span',{class:'tag'},x.classification),el('span',{class:'tag'},'\u2192 '+x.recommendedRoute),sev(x.riskLevel),
+    el('span',{class:'tag'},'confidence '+x.confidence),el('span',{class:'tag'},'schema '+r.schemaStatus),el('span',{class:'tag'},'humanReviewRequired='+x.humanReviewRequired)),
+   x.fallbackReason?el('div',{class:'banner'},'Fallback: '+x.fallbackReason):'',
+   el('h3',{},'Rationale'),el('div',{class:'box'},x.rationale),
+   el('h3',{},'Evidence summary'),list(x.evidenceSummary),
+   el('h3',{},'Missing information'),list(x.missingInformation),
+   el('h3',{},'Contradictions'),list(x.contradictions),
+   el('h3',{},'Policy citations'),list(x.policyCitations.map(c=>c.source+' \u00a7'+c.section+' ['+c.chunkId+'] score '+c.score)),
+   ...(x.rulesFired.length?[el('h3',{},'Rules fired'),list(x.rulesFired),el('h3',{},'Input facts'),list(x.inputFacts)]:[]),
+   el('h3',{},'Investigation plan'),list(r.plan),
+   el('div',{class:'hint'},'Run config: '+r.runConfig))}
+ const ev=$('evidence');ev.replaceChildren();
+ ev.append(v.evidence.length?el('table',{},el('thead',{},el('tr',{},el('th',{},'Severity'),el('th',{},'Type'),el('th',{},'Value'),el('th',{},'Source'))),
+  el('tbody',{},v.evidence.map(e=>el('tr',{},el('td',{},sev(e.severity)),el('td',{},e.type),el('td',{},e.value),el('td',{class:'hint'},e.source))))):el('p',{class:'hint'},'No evidence yet.'));
+ $('trace').replaceChildren(v.toolTrace.length?el('table',{},el('thead',{},el('tr',{},...['Trace','Tool','Status','ms','Result'].map(h=>el('th',{},h)))),
+  el('tbody',{},v.toolTrace.map(t=>el('tr',{},el('td',{},t.traceId),el('td',{},t.toolName),el('td',{},el('span',{class:'tag '+(t.status==='OK'?'LOW':'HIGH')},t.status)),el('td',{},t.durationMs),el('td',{},t.resultSummary))))):el('p',{class:'hint'},'-'));
+ $('chunks').replaceChildren(...(r&&r.retrievedChunks.length?r.retrievedChunks.map(c=>el('div',{class:'box'},el('b',{},c.chunkId),' \u00b7 '+c.source+' \u00a7'+c.section+' \u00b7 v'+c.version+' \u00b7 score '+c.score,el('div',{class:'hint'},c.text))):[el('p',{class:'hint'},'No chunks retrieved yet.')]));
+ $('reviews').replaceChildren(...v.reviews.map(h=>el('div',{class:'box'},el('b',{},h.disposition),' \u2192 '+(h.finalRoute||'n/a')+' by '+h.reviewer+' at '+fmt(h.reviewedAt),el('div',{},h.reason))));
+ $('audit').replaceChildren(...v.audit.map(a=>el('div',{},el('b',{},a.eventId+' '+a.eventType),' ['+a.actorType+'] '+fmt(a.timestamp),el('div',{class:'hint'},a.detail))));
+ updateButtons(s.state,!!r)}
+
+function updateButtons(state,hasRec){
+ const has=!!caseId;
+ ['secAnalysis','secAudit'].forEach(t=>setTab(t,has));
+ ['secEvidence','secPolicy','secChat','secReview'].forEach(t=>setTab(t,has&&hasRec));
+ $('btnRefresh').disabled=!has;$('btnChat').disabled=!has;
+ const canAnalyze=has&&!['RESOLVED','CLOSED'].includes(state);
+ $('btnRules').disabled=!canAnalyze;$('btnLlm').disabled=!canAnalyze;
+ const canReview=has&&hasRec&&['READY_FOR_REVIEW','UNDER_REVIEW'].includes(state);
+ $('btnReview').disabled=!canReview;
+ $('btnReopen').disabled=!(has&&state==='RESOLVED');$('btnClose').disabled=!(has&&state==='INCOMPLETE');
+ $('reviewHint').textContent=canReview?'Review the evidence and policy citations, then record your disposition.':
+  state==='RESOLVED'?'Case resolved. Reopen is an audited action.':'Available once a recommendation is ready for review.';
+ $('modeTag').textContent=state?('state: '+state):''}
+
+/* ---------- actions ---------- */
+async function createCase(){
+ ['ck_cust','ck_stmt','ck_txn'].forEach(i=>$(i).dataset.t='1');intakeStatus();
+ const body=buildRequest();if(!body){toast('Please fix the highlighted fields','bad');return}
+ await busy('btnCreate',async()=>{try{const v=await post('/api/cases',body);render(v);$('chatLog').replaceChildren(el('div',{class:'hint'},'New conversation for '+caseId));showTab('secAnalysis');toast('Case '+caseId+' created','good')}catch(e){fail(e)}})}
+async function analyze(mode){
+ if(!caseId)return;const btn=mode==='RULES'?'btnRules':'btnLlm';
+ await busy(btn,async()=>{renderSteps(caseData.summary.state,true);
+  try{const v=await post('/api/cases/'+caseId+'/analyze?mode='+mode);render(v);toast('Analysis complete ('+mode+')','good')}
+  catch(e){fail(e);await refresh(true)}})}
+async function refresh(quiet){if(!caseId)return;try{render(await api('/api/cases/'+caseId))}catch(e){if(!quiet)fail(e)}}
+async function openCase(){const id=$('lookupId').value.trim();if(!id)return;try{const v=await api('/api/cases/'+encodeURIComponent(id));$('chatLog').replaceChildren();render(v);showTab('secAnalysis')}catch(e){fail(e)}}
+function dispChanged(){const m=$('disp').value==='MODIFIED';$('route').disabled=!m;if(!m)$('route').value=''}
+async function review(){
+ const reason=$('reason').value.trim(),rev=$('reviewer').value.trim();
+ if(!reason||rev.length<2){toast('Reason and reviewer ID are required','bad');$('reason').classList.toggle('err',!reason);return}
+ if($('disp').value==='MODIFIED'&&!$('route').value){toast('Choose the final route for MODIFIED','bad');return}
+ await busy('btnReview',async()=>{try{const v=await post('/api/cases/'+caseId+'/review',{disposition:$('disp').value,finalRoute:$('route').value||null,reason,reviewer:rev});render(v);$('reason').value='';toast('Disposition recorded','good')}catch(e){fail(e);refresh(true)}})}
+async function stateAction(kind){
+ const reason=$('reason').value.trim(),actor=$('reviewer').value.trim();
+ if(!reason||actor.length<2){toast('Enter a reason and reviewer ID first','bad');return}
+ try{render(await post('/api/cases/'+caseId+'/'+kind,{reason,actor}));toast('Case '+kind+(kind==='close'?'d':'ed'),'good')}catch(e){fail(e)}}
+async function chat(){
+ const q=$('q').value.trim();if(!q||!caseId)return;
+ const log=$('chatLog');if(log.querySelector('.hint'))log.replaceChildren();
+ log.append(el('div',{class:'msg u'},q));$('q').value='';log.scrollTop=log.scrollHeight;
+ await busy('btnChat',async()=>{try{const r=await post('/api/cases/'+caseId+'/chat',{question:q});
+  log.append(el('div',{class:'msg a'},r.answer+(r.modelUsed?'':'\n\n(no model used)')));log.scrollTop=log.scrollHeight;refresh(true)}catch(e){fail(e)}})}
+async function searchPolicy(){
+ const q=$('pq').value.trim();if(!q)return;
+ try{const r=await api('/api/knowledge/search?q='+encodeURIComponent(q));
+  $('pres').replaceChildren(...(r.chunks.length?r.chunks.map(c=>el('div',{class:'box'},el('b',{},c.chunkId),' \u00b7 '+c.source+' \u00a7'+c.section+' \u00b7 score '+c.score,el('div',{class:'hint'},c.text))):[el('div',{class:'banner'},'No chunk above threshold '+r.threshold+' - the system will abstain.')]))}catch(e){fail(e)}}
+
+/* ---------- init ---------- */
+renderSteps(null,false);resetForm();
+</script>
+</body>
+</html>

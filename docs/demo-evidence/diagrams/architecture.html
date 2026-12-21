@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Calibri,Segoe UI,Arial,sans-serif;background:#fff;width:1100px}
+.wrap{padding:18px}
+h1{font-size:20px;color:#12304a;margin:0 0 12px}
+.layer{display:flex;align-items:stretch;margin:8px 0;border:1.5px solid #12304a;border-radius:8px;overflow:hidden}
+.lab{flex:0 0 150px;background:#12304a;color:#fff;padding:10px;font-weight:700;font-size:13px;display:flex;flex-direction:column;justify-content:center}
+.lab small{font-weight:400;opacity:.85;font-size:11px;margin-top:3px}
+.cells{flex:1;display:flex;gap:8px;padding:8px;background:#f4f8fb;flex-wrap:wrap}
+.c{flex:1;min-width:150px;background:#fff;border:1px solid #b9cbd9;border-radius:6px;padding:7px 9px;font-size:12.5px}
+.c b{display:block;color:#12304a;margin-bottom:2px}
+.c.rules{border-color:#1f8a4c;background:#eaf6ef}.c.llm{border-color:#2c6fa8;background:#e8f1fa}.c.opt{border-style:dashed;color:#6b7c8c}
+.arrow{text-align:center;color:#6b7c8c;font-size:12px;margin:-2px 0}
+.legend{font-size:11.5px;color:#4a5a68;margin-top:8px}
+</style></head><body><div class="wrap">
+<h1>Logical architecture</h1>
+<div class="layer"><div class="lab">EXPERIENCE<small>Browser + REST</small></div><div class="cells">
+ <div class="c"><b>Single-page web UI</b>7 stage tabs, progress bar, input masking, checklist</div>
+ <div class="c"><b>FraudCaseController</b>cases, analyze, chat, review, reopen, close</div>
+ <div class="c"><b>KnowledgeController</b>ingest, search, documents</div>
+ <div class="c"><b>GlobalExceptionHandler</b>stable error contract</div></div></div>
+<div class="arrow">&#9660;</div>
+<div class="layer"><div class="lab">ORCHESTRATION<small>application layer</small></div><div class="cells">
+ <div class="c"><b>FraudCaseService</b>validation, persistence, state machine, idempotency, audit</div>
+ <div class="c"><b>FraudCaseProcessor</b>common interface (framework-neutral)</div>
+ <div class="c"><b>InvestigationPlanner</b>intent + plan + tool selection</div>
+ <div class="c"><b>RecommendationValidator</b>schema and safety checks</div></div></div>
+<div class="arrow">&#9660;</div>
+<div class="layer"><div class="lab">PROCESSORS<small>interchangeable modes</small></div><div class="cells">
+ <div class="c rules"><b>RulesFraudCaseAgent</b>deterministic, no model, rule IDs + input facts</div>
+ <div class="c llm"><b>SpringAiFraudCaseAgent</b>ChatClient, prompt templates, tool calling, bounded retry, manual-review fallback</div>
+ <div class="c opt"><b>LangChain4jFraudCaseAgent</b>optional extension - not built</div></div></div>
+<div class="arrow">&#9660;</div>
+<div class="layer"><div class="lab">TOOLS &amp; KNOWLEDGE<small>evidence gathering</small></div><div class="cells">
+ <div class="c"><b>EvidenceToolkit</b>8 allow-listed tools, timeouts, traces, provenance</div>
+ <div class="c"><b>SpringAiEvidenceTools</b>adapter; case bound through ToolContext</div>
+ <div class="c"><b>EvidenceSource</b>port; deterministic mock (seed + SHA-256)</div>
+ <div class="c"><b>PolicyKnowledgeService</b>chunk, embed, Top-K + threshold search, citations</div></div></div>
+<div class="arrow">&#9660;</div>
+<div class="layer"><div class="lab">DATA<small>persistence</small></div><div class="cells">
+ <div class="c"><b>JPA repositories + H2</b>case, claim, evidence, recommendation, citation, chunk, trace, review</div>
+ <div class="c"><b>AuditService</b>append-only events (no update/delete API)</div>
+ <div class="c"><b>CaseMemoryService</b>conversation id = caseId, window + retention</div>
+ <div class="c"><b>SimpleVectorStore</b>in-memory vectors, local embeddings</div></div></div>
+<div class="legend">Green = no model dependency &nbsp;|&nbsp; Blue = model-assisted &nbsp;|&nbsp; Dashed = optional, not implemented</div>
+</div></body></html>

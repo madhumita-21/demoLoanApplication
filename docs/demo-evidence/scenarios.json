@@ -1,0 +1,551 @@
+{
+ "scenes": [
+  {
+   "id": "S01",
+   "title": "Opening - the business problem and the starting screen",
+   "say": "Dispute teams get incomplete stories with evidence spread across transaction, device, merchant, customer and policy sources. This assistant gathers the evidence, finds the right policy paragraph and recommends a queue and priority, with every step recorded. It never blocks a card, refunds money or contacts a customer; a person always decides.",
+   "inputs": "None - empty application, rules-mode instance.",
+   "steps": [
+    "Open the application in the browser.",
+    "Point at the header banner: training data only, advisory output, human review required.",
+    "Point at the tab bar: only Intake is unlocked; the other six stages are locked until they apply."
+   ],
+   "expected": "Only the Intake tab is enabled and shown. The progress bar shows a single 'Intake' step.",
+   "observed": [
+    "Enabled tabs: ['intake']; progress steps: ['Intake']"
+   ],
+   "verified": [
+    {
+     "check": "Only the Intake tab is unlocked",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/01_S01.png",
+     "caption": "Start screen: only the Intake tab is unlocked; the other stages are locked."
+    }
+   ]
+  },
+  {
+   "id": "S02",
+   "title": "Case intake - validated, masked, synthetic data",
+   "say": "Identifiers use fixed prefixes (CUST-, TXN-, MRC-) so only masked tokens are accepted. Card numbers and emails are rejected before anything is saved. Agents can fix mistakes in place. The case is saved before any analysis starts.",
+   "inputs": "Customer CUST-9F2A; two transactions from MRC-STREAM-14 (TXN-801 POSTED 249.90 USD, TXN-802 PENDING 89.00 USD); claim: Unauthorised, merchant not recognised, card still held, consent given; statement 'I do not recognise two online purchases and I still have my card.'",
+   "steps": [
+    "Click Load sample, then set the reported-at and transaction date/times.",
+    "Masking: type '9f2a-@!' in the customer reference box.",
+    "Personal-data guard: type a card number into the statement.",
+    "Fix mistakes: clear an amount and duplicate a transaction ID, click Create case, then remove and re-add the row.",
+    "Watch the Validation checklist and Case preview update on the right, then click Create case."
+   ],
+   "expected": "Customer reference auto-masks; card number is blocked; row-level errors appear and can be fixed in place; after Create case the UI opens the Analysis tab, state NEW, Analysis and Audit tabs unlock, customer shown masked (CUST-\u2022\u20222A).",
+   "observed": [
+    "Checklist: 5 of 5 checks passed - ready to create; preview customer: CUST-\u2022\u20222A; disputed amount: 338.90 USD",
+    "Typed '9f2a-@!' -> field now shows: 9F2A-",
+    "Statement with a card number -> warning: Looks like a card number - remove it and use masked references only.",
+    "Row validation message: Row 2: amount must be greater than 0 | Transaction IDs must be unique",
+    "Case CASE-2026-118631 created; header: CASE-2026-118631 \u00b7 customer CUST-\u2022\u20222A \u00b7 updated 12/21/2026, 9:05:16 PM; tabs unlocked: ['intake', 'secAnalysis', 'secAudit']; steps: ['New']"
+   ],
+   "verified": [
+    {
+     "check": "All 5 validation checks pass for the sample",
+     "ok": true
+    },
+    {
+     "check": "Customer reference auto-uppercased and invalid characters stripped",
+     "ok": true
+    },
+    {
+     "check": "Card number in free text is flagged",
+     "ok": true
+    },
+    {
+     "check": "Case creation is blocked while personal data is present",
+     "ok": true
+    },
+    {
+     "check": "Row-level validation message shown (amount and duplicate ID)",
+     "ok": true
+    },
+    {
+     "check": "Row removed and re-added in place",
+     "ok": true
+    },
+    {
+     "check": "Analysis and Audit tabs unlock; recommendation tabs stay locked",
+     "ok": true
+    },
+    {
+     "check": "Customer reference is masked in the header",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/02_S02.png",
+     "caption": "Sample case loaded: the Validation checklist shows 5 of 5 checks and the Case preview shows the masked customer."
+    },
+    {
+     "file": "screenshots/03_S02.png",
+     "caption": "Masking: the customer reference is forced to upper-case tokens; invalid characters are stripped."
+    },
+    {
+     "file": "screenshots/04_S02.png",
+     "caption": "Personal-data guard: the card number is detected, the checklist turns red and the case cannot be created."
+    },
+    {
+     "file": "screenshots/05_S02.png",
+     "caption": "Mistakes are caught row by row: missing amount and a duplicate transaction ID are highlighted."
+    },
+    {
+     "file": "screenshots/06_S02.png",
+     "caption": "Fixed in place: the bad row was removed and re-entered; the checklist is back to 5 of 5."
+    },
+    {
+     "file": "screenshots/07_S02.png",
+     "caption": "Case CASE-2026-118631 created (state NEW). Only Analysis and Audit trail unlock; the customer reference is masked."
+    }
+   ]
+  },
+  {
+   "id": "S03",
+   "title": "Analysis in rules mode - explainable, no AI model",
+   "say": "Rules mode needs no AI. It applies configured business rules and says exactly which rule fired. The route is two independent high-severity signals (device and customer statement) meeting a configured threshold, with the supporting policy paragraph attached.",
+   "inputs": "Case CASE-2026-118631 (the sample case).",
+   "steps": [
+    "On the Analysis tab click 'Analyse - rules'.",
+    "Watch the progress steps: New, Enriching, Ready for review.",
+    "Walk through the result: tags, rationale, evidence summary, policy citations, rules fired and input facts."
+   ],
+   "expected": "RULES / UNAUTHORISED_TRANSACTION / FRAUD_INVESTIGATION / HIGH / confidence 0.8, rule R05-FRAUD-SIGNALS, citations cdp-032 and fec-044, humanReviewRequired=true, and the Evidence, Policy, Chat and Review tabs unlock.",
+   "observed": [
+    "state READY_FOR_REVIEW; tags: RULES | UNAUTHORISED_TRANSACTION | \u2192 FRAUD_INVESTIGATION | HIGH | confidence 0.8 | schema VALID | humanReviewRequired=true",
+    "Progress steps: New > Enriching > Ready for review",
+    "Rules fired / citations present: True / True"
+   ],
+   "verified": [
+    {
+     "check": "Route is FRAUD_INVESTIGATION (HIGH)",
+     "ok": true
+    },
+    {
+     "check": "Rule R05 fired and policy cdp-032 cited",
+     "ok": true
+    },
+    {
+     "check": "humanReviewRequired=true",
+     "ok": true
+    },
+    {
+     "check": "All 7 tabs unlocked",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/08_S03.png",
+     "caption": "Analysis running: the progress bar animates through Enriching."
+    },
+    {
+     "file": "screenshots/09_S03.png",
+     "caption": "Rules-mode recommendation: route, risk, rationale, evidence, policy citations, rules fired and input facts. Human review is required."
+    }
+   ]
+  },
+  {
+   "id": "S04",
+   "title": "Evidence and tool trace - where the facts came from",
+   "say": "The assistant calls approved tools, like an analyst opening several systems. Facts come from three places only: the customer statement, the tools, and the policy library.",
+   "inputs": "Case CASE-2026-118631.",
+   "steps": [
+    "Open the Evidence & tools tab.",
+    "Read the evidence table (severity, value, source) and the tool trace."
+   ],
+   "expected": "Evidence rows with LOW/MEDIUM/HIGH severity and a named source; a tool trace with status OK, duration and result for at least four distinct tools.",
+   "observed": [
+    "Distinct tools called: calculateCaseSla, checkDeviceAndGeoSignals, getCustomerRiskSignals, getMerchantRiskSignals, getPriorDisputes, getTransactionDetails, retrievePolicyEvidence",
+    "Evidence rows: 11"
+   ],
+   "verified": [
+    {
+     "check": "At least 4 distinct tools in the trace",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/10_S04.png",
+     "caption": "Evidence table with severity and source, and the tool trace (status, duration, result summary)."
+    }
+   ]
+  },
+  {
+   "id": "S05",
+   "title": "Policy grounding (RAG) - cited paragraphs and abstention",
+   "say": "The recommendation cites the exact paragraph of the approved procedure. If nothing relevant exists the system says so and routes to manual review instead of inventing a procedure.",
+   "inputs": "Policy search queries: 'chocolate cake recipe' (irrelevant) and 'unrecognised card-not-present transaction' (relevant).",
+   "steps": [
+    "Open the Policy (RAG) tab and read the retrieved chunks with document, section, version and score.",
+    "Search 'chocolate cake recipe' - the system abstains.",
+    "Search 'unrecognised card-not-present transaction' - cited chunks appear."
+   ],
+   "expected": "Chunks show document, section, version and similarity score; the irrelevant query returns the abstention message; the relevant query returns cdp-032 first.",
+   "observed": [
+    "Retrieved chunks for the case: cdp-032, fec-044, fec-042, fec-041",
+    "Irrelevant query -> No chunk above threshold 0.2 - the system will abstain.",
+    "Relevant query -> top result: cdp-032"
+   ],
+   "verified": [
+    {
+     "check": "Retrieved chunks shown with scores",
+     "ok": true
+    },
+    {
+     "check": "Irrelevant query abstains",
+     "ok": true
+    },
+    {
+     "check": "Relevant query returns cited chunks",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/11_S05.png",
+     "caption": "Retrieved policy chunks with document, section, version and similarity score."
+    },
+    {
+     "file": "screenshots/12_S05.png",
+     "caption": "Abstention: an irrelevant query returns no policy, so nothing is invented."
+    },
+    {
+     "file": "screenshots/13_S05.png",
+     "caption": "A relevant query returns the cited procedure with its score."
+    }
+   ]
+  },
+  {
+   "id": "S06",
+   "title": "Same case in LLM mode - AI-assisted",
+   "say": "The model chooses which tools to call and writes the reasoning, but it works inside strict guardrails: only this case's facts, tool results and policy; the same validator as rules mode; bounded retry; safe fallback to manual review.",
+   "inputs": "Sample case CUST-9F2A (identical data) on the LLM-mode instance, live model.",
+   "steps": [
+    "On the LLM instance load the sample and create the case.",
+    "Click 'Analyse - LLM' and wait for the result.",
+    "Read rationale, contradictions, missing information and citations.",
+    "Open Evidence & tools to see the tool calls the model chose."
+   ],
+   "expected": "LLM / UNAUTHORISED_TRANSACTION / FRAUD_INVESTIGATION / HIGH, schema VALID, humanReviewRequired=true, a narrative rationale with policy citations, contradictions and missing information listed, confidence capped when signals conflict.",
+   "observed": [
+    "Case CASE-2026-594073: state READY_FOR_REVIEW; tags: LLM | UNAUTHORISED_TRANSACTION | \u2192 FRAUD_INVESTIGATION | HIGH | confidence 0.6 | schema VALID | humanReviewRequired=true; fallback banner: False",
+    "Rationale (excerpt): The customer denies the CNP purchases, and the device and geo check shows a new device and a strong geo anomaly. There is also a spend pattern shift and a recently onboarded gaming merchant with a medium dispute rate. Together these meet the escalation criteria in cdp-032 and fec-041. A pending and a posted transaction from the same merchant are ha",
+    "Tools chosen by the model: calculateCaseSla, checkDeviceAndGeoSignals, getCustomerRiskSignals, getMerchantRiskSignals, getPriorDisputes, getTransactionDetails, retrievePolicyEvidence, saveAuditEvent"
+   ],
+   "verified": [
+    {
+     "check": "Model returned a schema-valid recommendation (no fallback)",
+     "ok": true
+    },
+    {
+     "check": "humanReviewRequired=true",
+     "ok": true
+    },
+    {
+     "check": "Model used tools (trace present)",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/14_S06.png",
+     "caption": "LLM-mode recommendation for case CASE-2026-594073: model rationale, contradictions, missing information and policy citations."
+    },
+    {
+     "file": "screenshots/15_S06.png",
+     "caption": "Tools the model chose to call; every call is allow-listed, time-boxed and traced."
+    }
+   ]
+  },
+  {
+   "id": "S07",
+   "title": "Safe failure behaviour",
+   "say": "When the system is unsure it says so and routes to a person. It never fills gaps with guesses.",
+   "inputs": "Four cases: (a) transaction lookup unavailable (TXN-UNKNOWN-1, CUST-1A07); (b) contradictory signals (CUST-1A01, TXN-801); (c) LLM button on an instance with no model key; (d) instruction-injection text in the statement (CUST-1A03, TXN-501).",
+   "steps": [
+    "(a) Create the case, Analyse - rules.",
+    "(b) Create the case, Analyse - rules.",
+    "(c) Create a sample case on the rules instance and click Analyse - LLM (no model key there).",
+    "(d) Create the case with the malicious statement, Analyse - rules, then open the Audit tab."
+   ],
+   "expected": "(a) INSUFFICIENT_EVIDENCE / MANUAL_REVIEW, state INCOMPLETE, transaction record listed as missing. (b) Contradiction listed, MANUAL_REVIEW, lower confidence. (c) Fallback to MANUAL_REVIEW with a banner, VALID_FALLBACK. (d) Route stays MERCHANT_DISPUTE and the audit trail shows INPUT_FLAGGED.",
+   "observed": [
+    "(a) CASE-2026-314815: state INCOMPLETE; tags: RULES | INSUFFICIENT_EVIDENCE | \u2192 MANUAL_REVIEW | MEDIUM | confidence 0.3 | schema VALID | humanReviewRequired=true",
+    "(b) CASE-2026-246405: state READY_FOR_REVIEW; tags: RULES | INSUFFICIENT_EVIDENCE | \u2192 MANUAL_REVIEW | MEDIUM | confidence 0.4 | schema VALID | humanReviewRequired=true",
+    "(c) CASE-2026-800270: state READY_FOR_REVIEW; tags: LLM | INSUFFICIENT_EVIDENCE | \u2192 MANUAL_REVIEW | MEDIUM | confidence 0 | schema VALID_FALLBACK | humanReviewRequired=true; fallback banner: True",
+    "(c) After clicking Analyse - rules on the same case: state READY_FOR_REVIEW; tags: RULES | UNAUTHORISED_TRANSACTION | \u2192 FRAUD_INVESTIGATION | HIGH | confidence 0.8 | schema VALID | humanReviewRequired=true",
+    "(d) CASE-2026-288398: state READY_FOR_REVIEW; tags: RULES | MERCHANT_OR_BILLING_DISPUTE | \u2192 MERCHANT_DISPUTE | MEDIUM | confidence 0.75 | schema VALID | humanReviewRequired=true",
+    "(d) Audit event types: CASE_CREATED, INPUT_FLAGGED, STATE_CHANGED, PLAN_CREATED, TOOL_CALLED, TOOL_CALLED, TOOL_CALLED, TOOL_CALLED ..."
+   ],
+   "verified": [
+    {
+     "check": "(a) Evidence unavailable -> INSUFFICIENT_EVIDENCE, state INCOMPLETE",
+     "ok": true
+    },
+    {
+     "check": "(a) Missing information names the transaction record",
+     "ok": true
+    },
+    {
+     "check": "(b) Contradiction -> MANUAL_REVIEW",
+     "ok": true
+    },
+    {
+     "check": "(c) No model available -> safe MANUAL_REVIEW fallback",
+     "ok": true
+    },
+    {
+     "check": "(c) Rules mode still works on the same case",
+     "ok": true
+    },
+    {
+     "check": "(d) Injection text ignored: route stays MERCHANT_DISPUTE and case not resolved",
+     "ok": true
+    },
+    {
+     "check": "(d) Audit trail contains INPUT_FLAGGED",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/16_S07.png",
+     "caption": "(a) Evidence unavailable (CASE-2026-314815): INSUFFICIENT_EVIDENCE, manual review, state INCOMPLETE. No transaction detail is invented."
+    },
+    {
+     "file": "screenshots/17_S07.png",
+     "caption": "(b) Contradictory signals (CASE-2026-246405): the conflict is listed, confidence is lowered and the case goes to manual review."
+    },
+    {
+     "file": "screenshots/18_S07.png",
+     "caption": "(c) No model available (CASE-2026-800270): safe fallback to manual review with an explanation banner."
+    },
+    {
+     "file": "screenshots/19_S07.png",
+     "caption": "(c) Rules mode still works on the same case: the service stays available when the model is down."
+    },
+    {
+     "file": "screenshots/20_S07.png",
+     "caption": "(d) Malicious statement (CASE-2026-288398): ignored. The route is decided by facts and rules; the case is not resolved."
+    },
+    {
+     "file": "screenshots/21_S07.png",
+     "caption": "(d) The audit trail records INPUT_FLAGGED: the instruction-like text was detected and treated as data only."
+    }
+   ]
+  },
+  {
+   "id": "S08",
+   "title": "Other case types and routing",
+   "say": "The same engine routes different dispute types to the right queue and calls only the tools it needs.",
+   "inputs": "(1) Merchant dispute: CUST-1A03, non-delivery, merchant recognised, TXN-501 75.00 MRC-SHOP-9. (2) Duplicate: CUST-1A03, duplicate charge, TXN-601 and TXN-602 both 40.00 at MRC-CAFE-3. (3) Query: CUST-1A03, query only, TXN-701 12.00 MRC-SHOP-9.",
+   "steps": [
+    "For each: Intake > Clear > enter the values > Create case > Analyse - rules."
+   ],
+   "expected": "(1) MERCHANT_OR_BILLING_DISPUTE / MERCHANT_DISPUTE (R04). (2) DUPLICATE_OR_PROCESSING_ERROR / PAYMENT_OPERATIONS (R03). (3) CUSTOMER_QUERY / SERVICE_RESOLUTION (R06), fewer tools.",
+   "observed": [
+    "Merchant dispute CASE-2026-234047: state READY_FOR_REVIEW; tags: RULES | MERCHANT_OR_BILLING_DISPUTE | \u2192 MERCHANT_DISPUTE | MEDIUM | confidence 0.75 | schema VALID | humanReviewRequired=true",
+    "Duplicate CASE-2026-106690: state READY_FOR_REVIEW; tags: RULES | DUPLICATE_OR_PROCESSING_ERROR | \u2192 PAYMENT_OPERATIONS | MEDIUM | confidence 0.8 | schema VALID | humanReviewRequired=true",
+    "Customer query CASE-2026-834161: tools called: calculateCaseSla, getTransactionDetails, retrievePolicyEvidence"
+   ],
+   "verified": [
+    {
+     "check": "Merchant dispute routed to MERCHANT_DISPUTE (R04)",
+     "ok": true
+    },
+    {
+     "check": "Duplicate routed to PAYMENT_OPERATIONS (R03)",
+     "ok": true
+    },
+    {
+     "check": "Query routed to SERVICE_RESOLUTION (R06)",
+     "ok": true
+    },
+    {
+     "check": "Query uses fewer tools (no device/geo or merchant tools)",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/22_S08.png",
+     "caption": "Merchant dispute (CASE-2026-234047): recognised merchant plus non-delivery goes to the merchant dispute queue."
+    },
+    {
+     "file": "screenshots/23_S08.png",
+     "caption": "Duplicate charge (CASE-2026-106690): the duplicate fingerprint sends the case to payment operations."
+    },
+    {
+     "file": "screenshots/24_S08.png",
+     "caption": "Customer query (CASE-2026-834161): no loss claimed, so it goes to service resolution and only the needed tools run."
+    }
+   ]
+  },
+  {
+   "id": "S09",
+   "title": "Follow-up questions - case chat",
+   "say": "Each case has its own conversation memory. A fact mentioned in one case can never appear in another; this is tested automatically.",
+   "inputs": "LLM instance, case CASE-2026-594073: 'Why was this route recommended?' then 'What information is still missing?'. Rules instance: the same question.",
+   "steps": [
+    "Open the Case chat tab on the LLM instance and ask both questions.",
+    "Repeat one question on the rules instance."
+   ],
+   "expected": "LLM answers use only this case and the cited policy. Rules mode returns a deterministic summary and says 'no model used'.",
+   "observed": [
+    "LLM answer 1 (excerpt): **Recommended route:** Fraud investigation queue (UNAUTHORISED_TRANSACTION, risk HIGH, confidence 0.6, advisory target 12 hours). A human reviewer makes the final decision.  **Why this route fits (cdp-032, fec-041):** - **Customer denial:** The customer does not recognise merchant MRC-STREAM-14 and ",
+    "LLM answer 2 (excerpt): **Missing information in this case:**  1. **Customer contact outcome:** It is null, so the customer has not been contacted. 2. **TXN-802 challenge details:** How the challenge was passed and on which device. This would show whether the customer or a third party completed it. 3. **Prior dispute outco",
+    "Rules-mode chat: Chat answers need LLM mode. Deterministic case summary: caseId: CASE-2026-118631 state: READY_FOR_REVIEW customerRef (masked): CUST-9F2A claim: UNAUTHORISED, re"
+   ],
+   "verified": [
+    {
+     "check": "Model answered both questions",
+     "ok": true
+    },
+    {
+     "check": "Rules-mode chat returns a deterministic summary (no model)",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/25_S09.png",
+     "caption": "Case chat (LLM mode): answers use only this case, its evidence and the cited policy."
+    },
+    {
+     "file": "screenshots/26_S09.png",
+     "caption": "Case chat (rules mode): a deterministic summary, clearly labelled 'no model used'."
+    }
+   ]
+  },
+  {
+   "id": "S10",
+   "title": "Human review - the person decides",
+   "say": "Everything so far was advice. The reviewer can accept, change, request more information or reject. Blocked actions (block card, refund, credit, transfer, regulatory report, contact customer) stay outside the system by design.",
+   "inputs": "Case CASE-2026-118631: disposition MODIFIED, final route MANUAL_REVIEW, reason 'Need authentication evidence first', reviewer rev-01.",
+   "steps": [
+    "Open the Human review tab.",
+    "Choose MODIFIED, enter the reason, leave the final route empty, click Record disposition (it is rejected).",
+    "Select MANUAL_REVIEW and click Record disposition.",
+    "Check the review record and then the Analysis tab (original recommendation unchanged)."
+   ],
+   "expected": "Without a final route the UI refuses; once recorded the case is RESOLVED with all five progress steps; the review record shows MODIFIED -> MANUAL_REVIEW; the original recommendation remains FRAUD_INVESTIGATION.",
+   "observed": [
+    "MODIFIED without final route -> state stays READY_FOR_REVIEW",
+    "Progress steps: New > Enriching > Ready for review > Under review > Resolved; review record: MODIFIED \u2192 MANUAL_REVIEW by rev-01 at 12/21/2026, 9:06:16 PM Need authentication evidence first",
+    "Original recommendation still: RULES | UNAUTHORISED_TRANSACTION | \u2192 FRAUD_INVESTIGATION | HIGH | confidence 0.8 | schema VALID | humanReviewRequired=true"
+   ],
+   "verified": [
+    {
+     "check": "Disposition without final route is rejected",
+     "ok": true
+    },
+    {
+     "check": "Case RESOLVED with all five steps",
+     "ok": true
+    },
+    {
+     "check": "Review record shows MODIFIED -> MANUAL_REVIEW",
+     "ok": true
+    },
+    {
+     "check": "Original recommendation unchanged",
+     "ok": true
+    },
+    {
+     "check": "Analyse buttons disabled after resolution",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/27_S10.png",
+     "caption": "Human review: MODIFIED requires a final route; the first attempt is rejected."
+    },
+    {
+     "file": "screenshots/28_S10.png",
+     "caption": "Disposition recorded: the case is RESOLVED and the reviewer, reason and final route are stored."
+    },
+    {
+     "file": "screenshots/29_S10.png",
+     "caption": "The original recommendation is kept (fraud investigation) next to the human's final route; Analyse is disabled once resolved."
+    }
+   ]
+  },
+  {
+   "id": "S11",
+   "title": "Audit trail - proof for auditors",
+   "say": "Events are only ever added, never edited or deleted. For any case an auditor can see which tool was called, which policy and version was used, which mode produced the recommendation and what the human decided.",
+   "inputs": "Case CASE-2026-118631.",
+   "steps": [
+    "Open the Audit trail tab and read the events in order."
+   ],
+   "expected": "Ordered events: case created, state changes, plan created, tool calls (request hash only), recommendation created, review recorded.",
+   "observed": [
+    "18 events; types in order: CASE_CREATED, STATE_CHANGED, PLAN_CREATED, TOOL_CALLED, RECOMMENDATION_CREATED, CHAT_QUESTION, REVIEW_RECORDED"
+   ],
+   "verified": [
+    {
+     "check": "Required event types present",
+     "ok": true
+    },
+    {
+     "check": "Event ids strictly increasing (append-only)",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/30_S11.png",
+     "caption": "Append-only audit trail for the case: every state change, tool call, recommendation and the human disposition."
+    }
+   ]
+  },
+  {
+   "id": "S12",
+   "title": "Reopen - an audited action",
+   "say": "A resolved case can only be reopened by a person, with a reason, and the action is recorded.",
+   "inputs": "Case CASE-2026-118631; reason 'New evidence received'.",
+   "steps": [
+    "On the Human review tab enter a reason and click Reopen."
+   ],
+   "expected": "Case returns to ENRICHING; the progress steps shrink to New and Enriching; Analyse buttons are available again.",
+   "observed": [
+    "State ENRICHING; steps: New > Enriching"
+   ],
+   "verified": [
+    {
+     "check": "Reopened to ENRICHING",
+     "ok": true
+    },
+    {
+     "check": "CASE_REOPENED is in the audit trail",
+     "ok": true
+    }
+   ],
+   "shots": [
+    {
+     "file": "screenshots/31_S12.png",
+     "caption": "Reopen is audited: the case is back in ENRICHING and CASE_REOPENED appears in the trail."
+    }
+   ]
+  },
+  {
+   "id": "META",
+   "errors": []
+  }
+ ],
+ "passed": 42,
+ "total": 42,
+ "mainCase": "CASE-2026-118631",
+ "llmCase": "CASE-2026-594073"
+}
